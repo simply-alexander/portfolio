@@ -4,23 +4,9 @@ import BasePage from '../components/BasePage';
 
 import withAuth from '../components/hoc/withAuth';
 
-import { getSecretData, getSecretDataServer } from '../actions';
+import { getSecretData } from '../actions';
 
 class Secret extends React.Component {
-
-  static async getInitialProps({req}) {
-    const anotherSecretData =  await getSecretData(req);
-
-    return { anotherSecretData };
-  }
-
-  // constructor(props) {
-  //   super();
-
-  //   this.state = {
-  //     secretData: []
-  //   }
-  // }
 
   state = {
     secretData: []

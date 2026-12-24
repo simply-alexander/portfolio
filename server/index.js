@@ -1,12 +1,10 @@
 const express = require('express');
 const next = require('next');
-const routes = require('../routes');
 
-const authService = require('./services/auth');
 
 const dev = process.env.NODE_ENV !== 'production';
 const app = next({ dev });
-const handle = routes.getRequestHandler(app);
+const handle = app.getRequestHandler();
 
 const secretData = [
   {
@@ -21,6 +19,7 @@ const secretData = [
 
 app.prepare()
 .then(() => {
+  const authService = require('./services/auth');
   const server = express()
 
   server.get('/api/v1/secret', authService.checkJWT, (req, res) => {
@@ -31,19 +30,19 @@ app.prepare()
     return res.json(secretData);
   })
 
-  server.get('*', (reg, res) => {
-    return handle(reg, res)
-  })
+  server.use((req, res) => handle(req, res));
 
   server.use(function (err, req, res, next) {
     if (err.name === 'UnauthorizedError') {
       res.status(401).send({title: 'Unauthorized', detail: 'Unauthorized Access!'});
+    } else {
+      next(err);
     }
   });
 
-  server.use(handle).listen(3000, (err) => {
+  server.listen(Number(process.env.PORT || 3000), "127.0.0.1", (err) => {
     if (err) throw err
-    console.log('> Ready on http://localhost:3000')
+    console.log('> Ready on http://localhost:' + (process.env.PORT || 3000))
   })
 })
 .catch((ex) => {

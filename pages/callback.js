@@ -7,8 +7,11 @@ import { withRouter } from 'next/router';
 class Callback extends React.Component {
 
   async componentDidMount() {
-    await auth0.handleAuthentication();
-    this.props.router.push('/');
+    try {
+      if (auth0.auth0) await auth0.handleAuthentication();
+    } finally {
+      this.props.router.replace('/');
+    }
   }
 
   render() {

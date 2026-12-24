@@ -1,4 +1,5 @@
 import React from 'react';
+import { configured } from '../../server/config/auth';
 import Link from 'next/link';
 import { Collapse, Navbar, NavbarToggler, NavbarBrand, Nav, NavItem } from 'reactstrap';
 import auth0 from "../../services/auth0"
@@ -7,8 +8,8 @@ const NavLink = (props) => {
   const { route, title } = props;
 
   return (
-    <Link href= {route}>
-      <a className="nav-link port-navbar-link"> {title} </a>
+    <Link href={route} className="nav-link port-navbar-link">
+      {title}
     </Link>
   )
 }
@@ -47,10 +48,10 @@ class Header extends React.Component {
     return (
       <div>
         <Navbar className="port-navbar port-default absolute" color="transparent" dark expand="md">
-          <NavbarBrand className="port-navbar-brand" href="/">Alexander Jones</NavbarBrand>
+          <NavbarBrand className="port-navbar-brand" href="/">Alexander</NavbarBrand>
           <NavbarToggler onClick={this.toggle} />
           <Collapse isOpen={this.state.isOpen} navbar>
-            <Nav className="ml-auto" navbar>
+            <Nav className="ms-auto" navbar>
               <NavItem className="port-navbar-item">
                 <NavLink route="/" title="Home"/>
               </NavItem>
@@ -66,7 +67,7 @@ class Header extends React.Component {
               <NavItem className="port-navbar-item">
                 <NavLink route="/resume" title="Resume"/>
               </NavItem>
-              { !isAuthenticated &&
+              { configured && !isAuthenticated &&
                 <NavItem className="port-navbar-item">
                   <Login />
                 </NavItem>
