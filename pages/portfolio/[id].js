@@ -1,7 +1,7 @@
 import React from 'react';
 import axios from 'axios';
-import BasePage from '../components/BasePage';
-import BaseLayout from '../components/layouts/BaseLayout';
+import BasePage from '../../components/BasePage';
+import BaseLayout from '../../components/layouts/BaseLayout';
 import {withRouter} from 'next/router';
 
 class Portfolio extends React.Component {
@@ -10,7 +10,7 @@ class Portfolio extends React.Component {
     let portfolio = {};
 
     try {
-      const response = await axios.get(`https://jsonplaceholder.typicode.com/posts/${portfolioId}`);
+      const response = await axios.get(`https://jsonplaceholder.typicode.com/posts/${encodeURIComponent(portfolioId)}`);
       portfolio = response.data;
     } catch(err) {
       console.error(err);

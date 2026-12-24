@@ -4,13 +4,13 @@ import Cookies from 'js-cookie';
 import { getCookieFromReq } from '../helpers/utils';
 
 const axiosInstance = axios.create({
-  baseURL: `${process.env.BASE_URL}/api/v1`,
+  baseURL: typeof window === 'undefined' ? (process.env.BASE_URL || 'http://127.0.0.1:3000') + '/api/v1' : '/api/v1',
   timeout: 3000
 });
 
 
 const setAuthHeader = (req) => {
-  const token = req ? getCookieFromReq(req, 'jwt') : Cookies.getJSON('jwt');
+  const token = req ? getCookieFromReq(req, 'jwt') : Cookies.get('jwt');
 
   if (token) {
     return { headers: {'authorization': `Bearer ${token}`}};

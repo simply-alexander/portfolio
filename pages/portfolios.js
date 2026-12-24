@@ -2,7 +2,7 @@ import React from 'react';
 import axios from 'axios';
 import BasePage from '../components/BasePage';
 import BaseLayout from '../components/layouts/BaseLayout';
-import { Link } from '../routes';
+import Link from 'next/link';
 
 class Portfolios extends React.Component {
   static async getInitialProps() {
@@ -22,8 +22,8 @@ class Portfolios extends React.Component {
     return posts.map((post, index) => {
       return (
         <li key={index}> 
-          <Link route={`/portfolio/${post.id}`}>
-            <a style={{'fontSize': '20px'}}> {post.title} </a>
+          <Link href={`/portfolio/${post.id}`} style={{fontSize: '20px'}}>
+            {post.title}
           </Link>
         </li>
       )

@@ -1,6 +1,6 @@
-@import './shared/fonts';
-@import './index';
-@import './shared/header';
+@use './shared/fonts';
+@use './index';
+@use './shared/header';
 
 html, body {
   height:100%;

@@ -1,22 +1,24 @@
 import auth0 from 'auth0-js';
 import Cookies from 'js-cookie';
-import jwt from 'jsonwebtoken';
-import axios from 'axios';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { domain, clientID, issuer, configured } from '../server/config/auth';
 
 import { getCookieFromReq } from '../helpers/utils';
 
+const keys = configured && createRemoteJWKSet(new URL(issuer + '.well-known/jwks.json'));
+
 class Auth0 {
   constructor() {
-    this.auth0 = new auth0.WebAuth({
-      domain: 'alexanderj2357.au.auth0.com',
-      clientID: '0TEZTXKlAHo0CzUPw7J8KKpPKjCuohRx',
+    this.auth0 = configured && typeof window !== 'undefined' && new auth0.WebAuth({
+      domain,
+      clientID,
       redirectUri: 'http://localhost:3000/callback',
       responseType: 'token id_token',
       scope: 'openid'
     });
 
     this.login = this.login.bind(this);
-		this.logout = this.logout.bind(this);
+    this.logout = this.logout.bind(this);
     this.handleAuthentication = this.handleAuthentication.bind(this);
   }
 
@@ -26,9 +28,8 @@ class Auth0 {
         if (authResult && authResult.accessToken && authResult.idToken) {
           this.setSession(authResult);
           resolve();
-        } else if (err) {
-          reject();
-          console.log(err);
+        } else {
+          reject(err || new Error("Login failed"));
         }
       });
     });
@@ -39,67 +40,49 @@ class Auth0 {
       authResult.expiresIn * 1000 + new Date().getTime()
     );
 
-    Cookies.set('user', authResult.idTokenPayload);
-    Cookies.set('jwt', authResult.idToken);
+    Cookies.set('jwt', authResult.idToken, { sameSite: 'lax', secure: window.location.protocol === 'https:' });
     Cookies.set('expiresAt', expiresAt);
-	}
+  }
 
   logout() {
-		Cookies.remove('user');
-		Cookies.remove('jwt');
-		Cookies.remove('expiresAt');
+    Cookies.remove('user');
+    Cookies.remove('jwt');
+    Cookies.remove('expiresAt');
 
     this.auth0.logout({
-      returnTo: '',
-      clientID: '0TEZTXKlAHo0CzUPw7J8KKpPKjCuohRx'
+      returnTo: window.location.origin,
+      clientID
     });
   }
 
-	login() {
-    this.auth0.authorize();
-	}
-
-  async getJWKS() {
-    const res = await axios.get('https://alexanderj2357.au.auth0.com/.well-known/jwks.json');
-    const jwks = res.data;
-    return jwks;
-	}
+  login() {
+    if (this.auth0) this.auth0.authorize();
+  }
 
   async verifyToken(token) {
-    if (token) {
-      const decodedToken = jwt.decode(token, { complete: true});
+    if (!token || !keys) return undefined;
 
-      if (!decodedToken) { return undefined; }
-
-      const jwks = await this.getJWKS();
-      const jwk = jwks.keys[0];
-
-      let cert = jwk.x5c[0];
-      cert = cert.match(/.{1,64}/g).join('\n');
-      cert = `-----BEGIN CERTIFICATE-----\n${cert}\n-----END CERTIFICATE-----\n`;
-
-      if (jwk.kid === decodedToken.header.kid) {
-        try {
-          const verifiedToken = jwt.verify(token, cert);
-          const expiresAt = verifiedToken.exp * 1000;
-          return (verifiedToken && new Date().getTime() < expiresAt) ? verifiedToken : undefined;
-        } catch(err) {
-          return undefined;
-        }
-      }
+    try {
+      const { payload } = await jwtVerify(token, keys, {
+        algorithms: ['RS256'],
+        audience: clientID,
+        issuer,
+        requiredClaims: ['exp']
+      });
+      return payload;
+    } catch {
+      return undefined;
     }
-
-    return undefined;
   }
 
   async clientAuth() {
-    const token = Cookies.getJSON('jwt');
+    const token = Cookies.get('jwt');
     const verifiedToken = await this.verifyToken(token);
     return verifiedToken;
   }
 
   async serverAuth(req) {
-    if (req.headers.cookie) {
+    if (req?.headers.cookie) {
       const token = getCookieFromReq(req, 'jwt');
       const verifiedToken = await this.verifyToken(token);
       return verifiedToken;

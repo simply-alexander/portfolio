@@ -1,24 +1,24 @@
-const jwt = require('express-jwt');
+const { expressjwt: jwt } = require('express-jwt');
 const jwksRsa = require('jwks-rsa');
 
-// const config = require('../config');
+const { configured, issuer, clientID } = require('../config/auth');
 const namespace = 'http://localhost:3000';
 
-exports.checkJWT = jwt({
+exports.checkJWT = configured ? jwt({
   secret: jwksRsa.expressJwtSecret({
     cache: true,
     rateLimit: true,
     jwksRequestsPerMinute: 50,
-    jwksUri: 'https://alexanderj2357.eu.auth0.com/.well-known/jwks.json'
+    jwksUri: issuer + '.well-known/jwks.json'
   }),
-  audience: '0TEZTXKlAHo0CzUPw7J8KKpPKjCuohRx',
-  issuer: 'https://alexanderj2357.eu.auth0.com/',
+  audience: clientID,
+  issuer,
+  isRevoked: async (req, token) => !Number.isFinite(token.payload.exp),
   algorithms: ['RS256']
-})
-
+}) : (req, res) => res.status(401).json({ title: 'Login unavailable' });
 
 exports.checkRole = role => (req, res, next) => {
-  const user = req.user;
+  const user = req.auth;
 
   if (user && user[namespace + '/role'] && (user[namespace + '/role'] === role)) {
     next();
@@ -26,6 +26,3 @@ exports.checkRole = role => (req, res, next) => {
     return res.status(401).send({title: 'Not Authorized', detail: 'You are not authorized to access this data'})
   }
 }
-
-
-
